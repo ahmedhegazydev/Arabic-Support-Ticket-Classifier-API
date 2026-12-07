@@ -1,4 +1,4 @@
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 from app.services.inference_service import (
     normalize_text,
     predict_priority_by_rules,
@@ -34,31 +34,38 @@ def test_predict_priority_by_rules_returns_low():
     assert result == "Low"
 
 
-def test_classify_ticket_sets_human_review_true_when_confidence_low():
-    mock_prediction = {
-        "category": "استفسار عام",
-        "category_confidence": 0.20,
-    }
-
+def _classify_with_mocks(text: str, mock_prediction: dict):
+    """Run classify_ticket with the model and database replaced by mocks."""
+    db = MagicMock()
     with patch(
         "app.services.inference_service.cached_category_prediction",
         return_value=mock_prediction,
-    ):
-        result = classify_ticket("أحتاج مساعدة في شيء غير واضح")
+    ), patch(
+        "app.services.inference_service.create_ticket_prediction"
+    ) as save_prediction, patch(
+        "app.services.inference_service.create_pending_review"
+    ) as queue_review:
+        result = classify_ticket(text, db)
+    return result, save_prediction, queue_review
+
+
+def test_classify_ticket_sets_human_review_true_when_confidence_low():
+    result, save_prediction, queue_review = _classify_with_mocks(
+        "أحتاج مساعدة في شيء غير واضح",
+        {"category": "استفسار عام", "category_confidence": 0.20},
+    )
 
     assert result["needs_human_review"] is True
+    save_prediction.assert_called_once()
+    queue_review.assert_called_once()
 
 
 def test_classify_ticket_sets_human_review_false_when_confidence_high():
-    mock_prediction = {
-        "category": "مشكلة تسجيل دخول",
-        "category_confidence": 0.90,
-    }
-
-    with patch(
-        "app.services.inference_service.cached_category_prediction",
-        return_value=mock_prediction,
-    ):
-        result = classify_ticket("لا أستطيع تسجيل الدخول والنظام متوقف")
+    result, save_prediction, queue_review = _classify_with_mocks(
+        "لا أستطيع تسجيل الدخول والنظام متوقف",
+        {"category": "مشكلة تسجيل دخول", "category_confidence": 0.90},
+    )
 
     assert result["needs_human_review"] is False
+    save_prediction.assert_called_once()
+    queue_review.assert_not_called()

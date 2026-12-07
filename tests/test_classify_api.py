@@ -13,6 +13,7 @@ def test_classify_endpoint_success():
         "priority": "High",
         "needs_human_review": False,
         "latency_ms": 12.5,
+        "model_version": "v1.0.0",
     }
 
     with patch("app.api.routes.classify_ticket", return_value=mock_result):
