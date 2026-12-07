@@ -8,3 +8,5 @@ prometheus-client
 
 sqlalchemy>=2.0
 psycopg[binary]>=3.1
+
+google-genai>=3.7,<4

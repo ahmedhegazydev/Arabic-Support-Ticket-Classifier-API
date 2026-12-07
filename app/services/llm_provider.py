@@ -1,5 +1,9 @@
 import json
+from functools import lru_cache
 from typing import Iterable
+
+from google import genai
+from google.genai import types
 
 from app.core.settings import settings
 from app.schemas.llm import LLMParsedResponse
@@ -50,14 +54,44 @@ def parse_llm_response(raw_text: str) -> LLMParsedResponse:
         reasoning=reasoning,
     )
 
-def call_llm_provider(prompt: str) -> str:
-    """
-    Temporary provider stub.
-    Replace this with a real LLM API call later.
-    """
-    return json.dumps(
-        {
-            "suggested_category": settings.CATEGORIES[0],
-            "reasoning": "Temporary stub response for testing integration."
-        }
+@lru_cache(maxsize=1)
+def _get_client() -> genai.Client:
+    """Create the Gemini client once and reuse it for every request."""
+    api_key = settings.GEMINI_API_KEY.get_secret_value()
+    if not api_key:
+        raise RuntimeError("GEMINI_API_KEY is not set")
+
+    return genai.Client(
+        api_key=api_key,
+        # The SDK expects milliseconds.
+        http_options=types.HttpOptions(timeout=int(settings.LLM_TIMEOUT_SECONDS * 1000)),
     )
+
+
+def _response_schema() -> types.Schema:
+    """Force the reply to be JSON whose category is one of ours (a guardrail)."""
+    return types.Schema(
+        type=types.Type.OBJECT,
+        properties={
+            "suggested_category": types.Schema(
+                type=types.Type.STRING,
+                enum=list(settings.CATEGORIES),
+            ),
+            "reasoning": types.Schema(type=types.Type.STRING),
+        },
+        required=["suggested_category", "reasoning"],
+    )
+
+
+def call_llm_provider(prompt: str) -> str:
+    """Ask Gemini for a second opinion and return its raw JSON reply."""
+    response = _get_client().models.generate_content(
+        model=settings.LLM_MODEL,
+        contents=prompt,
+        config=types.GenerateContentConfig(
+            temperature=0,
+            response_mime_type="application/json",
+            response_schema=_response_schema(),
+        ),
+    )
+    return response.text

@@ -1,5 +1,5 @@
 from typing import List
-from pydantic import ConfigDict
+from pydantic import ConfigDict, SecretStr
 from pydantic_settings import BaseSettings
 
 
@@ -10,6 +10,11 @@ class Settings(BaseSettings):
     MODEL_NAME: str = "MoritzLaurer/multilingual-MiniLMv2-L6-mnli-xnli"
     CONFIDENCE_THRESHOLD: float = 0.45
     CACHE_SIZE: int = 256
+
+    # LLM second opinion (Gemini). The key is read from .env and never logged.
+    GEMINI_API_KEY: SecretStr = SecretStr("")
+    LLM_MODEL: str = "gemini-3.5-flash-lite"
+    LLM_TIMEOUT_SECONDS: float = 10.0
 
     CATEGORIES: List[str] = [
         "مشكلة تسجيل دخول",
