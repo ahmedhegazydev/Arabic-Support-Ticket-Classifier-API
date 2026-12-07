@@ -31,6 +31,8 @@ class Settings(BaseSettings):
         "down",
         "urgent",
         "cannot login",
+        "ما اقدر ادخل",
+        "ما أقدر أدخل",
     ]
 
     MEDIUM_PRIORITY_KEYWORDS: List[str] = [
@@ -40,6 +42,7 @@ class Settings(BaseSettings):
         "error",
         "خطأ",
         "تأخير",
+        "لا يعمل بشكل جيد",
     ]
 
     model_config = ConfigDict(

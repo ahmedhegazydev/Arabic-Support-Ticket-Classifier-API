@@ -1,6 +1,7 @@
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.logging_config import logger
 from app.db.models import TicketPrediction
 from app.services.llm_provider import (
     build_llm_classification_prompt,
@@ -114,8 +115,8 @@ def get_llm_second_opinion(
         parsed = parse_llm_response(raw_llm_output)
 
         recommended_final_action = (
-            "send_to_review"
-            if parsed.suggested_category != row.predicted_category
+            "auto_accept"
+            if parsed.suggested_category == row.predicted_category
             else "send_to_review"
         )
 
@@ -131,6 +132,9 @@ def get_llm_second_opinion(
         }
 
     except Exception:
+        logger.exception(
+            "event=llm_second_opinion_failed request_id=%s", row.request_id
+        )
         return {
             "request_id": row.request_id,
             "baseline_prediction": row.predicted_category,

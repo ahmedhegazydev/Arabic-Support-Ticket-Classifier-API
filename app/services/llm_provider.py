@@ -1,23 +1,15 @@
 import json
 from typing import Iterable
 
+from app.core.settings import settings
 from app.schemas.llm import LLMParsedResponse
-
-
-ALLOWED_CATEGORIES = [
-    "billing",
-    "refund",
-    "login_issue",
-    "account_access",
-    "technical_support",
-]
 
 
 def build_llm_classification_prompt(
     ticket_text: str,
     baseline_prediction: str,
     confidence: float,
-    allowed_categories: Iterable[str] = ALLOWED_CATEGORIES,
+    allowed_categories: Iterable[str] = settings.CATEGORIES,
 ) -> str:
     categories_text = "\n".join(f"- {cat}" for cat in allowed_categories)
 
@@ -50,7 +42,7 @@ def parse_llm_response(raw_text: str) -> LLMParsedResponse:
     suggested_category = data["suggested_category"]
     reasoning = data["reasoning"]
 
-    if suggested_category not in ALLOWED_CATEGORIES:
+    if suggested_category not in settings.CATEGORIES:
         raise ValueError(f"Invalid category returned by LLM: {suggested_category}")
 
     return LLMParsedResponse(
@@ -65,7 +57,7 @@ def call_llm_provider(prompt: str) -> str:
     """
     return json.dumps(
         {
-            "suggested_category": "login_issue",
+            "suggested_category": settings.CATEGORIES[0],
             "reasoning": "Temporary stub response for testing integration."
         }
     )
