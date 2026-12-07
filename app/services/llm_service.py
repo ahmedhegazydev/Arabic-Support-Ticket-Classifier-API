@@ -8,6 +8,7 @@ from app.services.llm_provider import (
     call_llm_provider,
     parse_llm_response,
 )
+from app.services.pii_masking import mask_pii
 
 
 
@@ -104,8 +105,15 @@ def get_llm_second_opinion(
             "recommended_final_action": "auto_accept",
         }
 
+    # Personal data never leaves our system: hide it before building the prompt.
+    masked = mask_pii(row.original_text)
+    if masked.found:
+        logger.info(
+            "event=pii_masked request_id=%s types=%s", row.request_id, masked.found
+        )
+
     prompt = build_llm_classification_prompt(
-        ticket_text=row.original_text,
+        ticket_text=masked.text,
         baseline_prediction=row.predicted_category,
         confidence=row.confidence,
     )

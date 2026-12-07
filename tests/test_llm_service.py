@@ -12,11 +12,15 @@ LOGIN = settings.CATEGORIES[0]
 BILLING = settings.CATEGORIES[1]
 
 
-def _db_with_ticket(predicted_category: str, confidence: float = 0.30):
+def _db_with_ticket(
+    predicted_category: str,
+    confidence: float = 0.30,
+    text: str = "لا أستطيع الدخول إلى الحساب",
+):
     """A mock DB session whose query returns one low-confidence ticket."""
     row = SimpleNamespace(
         request_id="req-1",
-        original_text="لا أستطيع الدخول إلى الحساب",
+        original_text=text,
         predicted_category=predicted_category,
         confidence=confidence,
         needs_human_review=True,
@@ -81,3 +85,20 @@ def test_skips_llm_when_baseline_is_confident():
 
     llm.assert_not_called()
     assert result["recommended_final_action"] == "auto_accept"
+
+
+def test_personal_data_never_reaches_the_llm():
+    db = _db_with_ticket(
+        LOGIN, text="رقمي 0551234567 وبريدي ali@gmail.com وما أقدر أدخل"
+    )
+
+    with patch(
+        "app.services.llm_service.call_llm_provider", return_value=_llm_says(LOGIN)
+    ) as llm:
+        get_llm_second_opinion(db, "req-1")
+
+    sent_prompt = llm.call_args.args[0]
+    assert "0551234567" not in sent_prompt
+    assert "ali@gmail.com" not in sent_prompt
+    assert "[PHONE]" in sent_prompt
+    assert "[EMAIL]" in sent_prompt
