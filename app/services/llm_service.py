@@ -8,6 +8,7 @@ from app.services.llm_provider import (
     call_llm_provider,
     parse_llm_response,
 )
+from app.services.injection_guard import detect_prompt_injection
 from app.services.pii_masking import mask_pii
 
 
@@ -112,11 +113,27 @@ def get_llm_second_opinion(
             "event=pii_masked request_id=%s types=%s", row.request_id, masked.found
         )
 
-    prompt = build_llm_classification_prompt(
-        ticket_text=masked.text,
-        baseline_prediction=row.predicted_category,
-        confidence=row.confidence,
-    )
+    # A ticket that tries to give orders to the LLM goes straight to a human.
+    injection = detect_prompt_injection(masked.text)
+    if injection.is_suspicious:
+        logger.warning(
+            "event=prompt_injection_suspected request_id=%s rules=%s",
+            row.request_id,
+            injection.matched_rules,
+        )
+        return {
+            "request_id": row.request_id,
+            "baseline_prediction": row.predicted_category,
+            "baseline_confidence": row.confidence,
+            "model_version": row.model_version,
+            "llm_enabled": False,
+            "llm_suggested_category": None,
+            "llm_reasoning": "Blocked before the LLM: possible prompt injection.",
+            "recommended_final_action": "send_to_review",
+        }
+
+    # The LLM does not see the baseline answer, so its opinion stays independent.
+    prompt = build_llm_classification_prompt(masked.text)
 
     try:
         raw_llm_output = call_llm_provider(prompt)

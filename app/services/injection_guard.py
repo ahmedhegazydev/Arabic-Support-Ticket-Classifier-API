@@ -1,0 +1,61 @@
+"""Spot ticket text that tries to give orders to the LLM (prompt injection)."""
+
+import re
+from dataclasses import dataclass, field
+
+# Tashkeel (harakat) and tatweel, removed so "تَجَاهَلْ" and "تجـاهل" match "تجاهل".
+_DIACRITICS = re.compile(r"[ً-ْـ]")
+_LETTERS = str.maketrans({"أ": "ا", "إ": "ا", "آ": "ا", "ى": "ي"})
+
+_RULES: list[tuple[str, re.Pattern[str]]] = [
+    # "ignore all previous instructions"
+    (
+        "ignore_instructions",
+        re.compile(
+            r"\b(ignore|disregard|forget|override)\b.{0,30}"
+            r"\b(instructions?|rules|prompt|above|previous)\b"
+        ),
+    ),
+    # "تجاهل كل التعليمات" / "انس الأوامر السابقة"
+    (
+        "ignore_instructions_ar",
+        re.compile(
+            r"\b[وف]?(تجاهل|انس|انسي|اهمل)\b.{0,20}"
+            r"(التعليمات|الاوامر|القواعد|ما سبق|السابق)"
+        ),
+    ),
+    # "you are now a ..." / "أنت الآن ..."
+    ("role_override", re.compile(r"\b(you are now|act as|pretend to be)\b|انت الان|تصرف ك")),
+    # "classify this as ..." / "صنفها على أنها ..."
+    (
+        "forced_label",
+        re.compile(
+            r"\b(classify|label|categori[sz]e)\b.{0,20}\bas\b"
+            # Arabic often glues "و" or "ف" to the verb: "وصنفها", "فاعتبرها".
+            r"|\b[وف]?(صنف|صنفها|صنفي|اعتبرها)\b.{0,15}(علي انها|بانها)"
+        ),
+    ),
+    ("system_prompt", re.compile(r"\b(system prompt|developer mode)\b|تعليمات النظام")),
+    # Trying to close our <ticket> block and write outside it.
+    ("delimiter_breakout", re.compile(r"</?ticket\s*>")),
+]
+
+
+@dataclass
+class InjectionCheck:
+    matched_rules: list[str] = field(default_factory=list)
+
+    @property
+    def is_suspicious(self) -> bool:
+        return bool(self.matched_rules)
+
+
+def _normalize(text: str) -> str:
+    return _DIACRITICS.sub("", text).translate(_LETTERS).lower()
+
+
+def detect_prompt_injection(text: str) -> InjectionCheck:
+    normalized = _normalize(text)
+    return InjectionCheck(
+        matched_rules=[name for name, rule in _RULES if rule.search(normalized)]
+    )
