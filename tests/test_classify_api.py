@@ -1,6 +1,7 @@
 from fastapi.testclient import TestClient
 from app.core.settings import settings
 from app.main import app
+from tests.conftest import AUTH_HEADERS
 from unittest.mock import patch
 
 client = TestClient(app)
@@ -21,6 +22,7 @@ def test_classify_endpoint_success():
         response = client.post(
             "/classify",
             json={"text": "لا أستطيع تسجيل الدخول والنظام متوقف"},
+            headers=AUTH_HEADERS,
         )
 
     assert response.status_code == 200
@@ -37,6 +39,7 @@ def test_classify_endpoint_validation_error_for_short_text():
     response = client.post(
         "/classify",
         json={"text": "ا"},
+        headers=AUTH_HEADERS,
     )
 
     assert response.status_code == 422
@@ -47,6 +50,7 @@ def test_classify_rejects_text_longer_than_the_limit():
         response = client.post(
             "/classify",
             json={"text": "ا" * (settings.MAX_TICKET_CHARS + 1)},
+            headers=AUTH_HEADERS,
         )
 
     assert response.status_code == 422

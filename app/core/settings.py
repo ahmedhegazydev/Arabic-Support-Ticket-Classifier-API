@@ -14,6 +14,9 @@ class Settings(BaseSettings):
     # A real ticket is a few lines. Longer input only costs LLM tokens and time.
     MAX_TICKET_CHARS: int = 2000
 
+    # Clients send it in the X-API-Key header. Empty means every call is refused.
+    API_KEY: SecretStr = SecretStr("")
+
     # LLM second opinion (Gemini). The key is read from .env and never logged.
     GEMINI_API_KEY: SecretStr = SecretStr("")
     LLM_MODEL: str = "gemini-3.5-flash-lite"

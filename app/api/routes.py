@@ -52,10 +52,14 @@ from app.schemas.evaluation import (
 
 )
 
+from app.core.security import require_api_key
 from app.schemas.llm import LLMSecondOpinionOut
 from app.services.llm_service import get_llm_second_opinion
 
-router = APIRouter()
+# Every route on `router` needs the API key, including any route added later.
+# Only health checks and Prometheus metrics stay on the open `public_router`.
+router = APIRouter(dependencies=[Depends(require_api_key)])
+public_router = APIRouter()
 
 
 def get_db():
@@ -66,12 +70,12 @@ def get_db():
         db.close()
 
 
-@router.get("/health")
+@public_router.get("/health")
 def health():
     return {"status": "ok"}
 
 
-@router.get("/metrics")
+@public_router.get("/metrics")
 def metrics():
     return Response(
         content=generate_latest(),
