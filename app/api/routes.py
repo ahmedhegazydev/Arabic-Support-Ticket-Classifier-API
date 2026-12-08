@@ -52,13 +52,15 @@ from app.schemas.evaluation import (
 
 )
 
+from app.core.rate_limit import rate_limit
 from app.core.security import require_api_key
 from app.schemas.llm import LLMSecondOpinionOut
 from app.services.llm_service import get_llm_second_opinion
 
 # Every route on `router` needs the API key, including any route added later.
 # Only health checks and Prometheus metrics stay on the open `public_router`.
-router = APIRouter(dependencies=[Depends(require_api_key)])
+# The key check runs first, so requests without a valid key never use the counter.
+router = APIRouter(dependencies=[Depends(require_api_key), Depends(rate_limit)])
 public_router = APIRouter()
 
 

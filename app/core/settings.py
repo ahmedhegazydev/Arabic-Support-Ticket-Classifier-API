@@ -17,6 +17,12 @@ class Settings(BaseSettings):
     # Clients send it in the X-API-Key header. Empty means every call is refused.
     API_KEY: SecretStr = SecretStr("")
 
+    # Requests allowed per API key, e.g. "60/minute" or "1000/day".
+    RATE_LIMIT: str = "60/minute"
+    # Where the counters live: "memory://" for one process, "redis://host:6379"
+    # when several instances must share one limit.
+    RATE_LIMIT_STORAGE_URI: str = "memory://"
+
     # LLM second opinion (Gemini). The key is read from .env and never logged.
     GEMINI_API_KEY: SecretStr = SecretStr("")
     LLM_MODEL: str = "gemini-3.5-flash-lite"
