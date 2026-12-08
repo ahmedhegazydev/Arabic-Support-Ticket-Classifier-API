@@ -69,3 +69,26 @@ def test_classify_ticket_sets_human_review_false_when_confidence_high():
     assert result["needs_human_review"] is False
     save_prediction.assert_called_once()
     queue_review.assert_not_called()
+
+def test_security_ticket_goes_to_human_review_even_when_confident():
+    from app.core.settings import settings
+
+    result, _, queue_review = _classify_with_mocks(
+        "حسابي اتسرق وفيه عمليات ما عملتها",
+        {"category": settings.SECURITY_CATEGORIES[0], "category_confidence": 0.97},
+    )
+
+    assert result["needs_human_review"] is True
+    assert result["priority"] == "High"
+    queue_review.assert_called_once()
+
+
+def test_security_keyword_flags_ticket_even_when_model_misses_it():
+    result, _, queue_review = _classify_with_mocks(
+        "حد دخل على حسابي من جهاز غريب",
+        {"category": "مشكلة تسجيل دخول", "category_confidence": 0.90},
+    )
+
+    assert result["needs_human_review"] is True
+    assert result["priority"] == "High"
+    queue_review.assert_called_once()

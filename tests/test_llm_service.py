@@ -113,3 +113,32 @@ def test_injection_attempt_goes_to_review_without_calling_the_llm():
     llm.assert_not_called()
     assert result["recommended_final_action"] == "send_to_review"
     assert result["llm_enabled"] is False
+
+
+SECURITY = settings.SECURITY_CATEGORIES[0]
+
+
+def test_security_categories_are_valid_categories():
+    assert set(settings.SECURITY_CATEGORIES) <= set(settings.CATEGORIES)
+
+
+def test_never_auto_accepts_a_security_ticket_even_when_both_agree():
+    with patch(
+        "app.services.llm_service.call_llm_provider", return_value=_llm_says(SECURITY)
+    ):
+        result = get_llm_second_opinion(_db_with_ticket(SECURITY), "req-1")
+
+    assert result["recommended_final_action"] == "send_to_review"
+
+
+def test_confident_security_ticket_still_gets_a_second_opinion():
+    db = _db_with_ticket(SECURITY, confidence=0.99)
+    db.execute.return_value.one_or_none.return_value.needs_human_review = False
+
+    with patch(
+        "app.services.llm_service.call_llm_provider", return_value=_llm_says(SECURITY)
+    ) as llm:
+        result = get_llm_second_opinion(db, "req-1")
+
+    llm.assert_called_once()
+    assert result["recommended_final_action"] == "send_to_review"

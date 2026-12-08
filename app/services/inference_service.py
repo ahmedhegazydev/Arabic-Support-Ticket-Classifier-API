@@ -23,6 +23,11 @@ def normalize_text(text: str) -> str:
     return " ".join(text.strip().lower().split())
 
 
+def has_security_keyword(text: str) -> bool:
+    normalized = normalize_text(text)
+    return any(keyword in normalized for keyword in settings.SECURITY_KEYWORDS)
+
+
 def predict_priority_by_rules(text: str) -> str:
     normalized = normalize_text(text)
 
@@ -82,7 +87,16 @@ def classify_ticket(text: str, db: Session):
         priority = predict_priority_by_rules(normalized_text)
 
         category_confidence = category_result["category_confidence"]
-        needs_human_review = category_confidence < settings.CONFIDENCE_THRESHOLD
+        is_security = category_result[
+            "category"
+        ] in settings.SECURITY_CATEGORIES or has_security_keyword(normalized_text)
+        if is_security:
+            priority = "High"
+
+        # Security tickets always go to a human, even when the model is confident.
+        needs_human_review = (
+            is_security or category_confidence < settings.CONFIDENCE_THRESHOLD
+        )
 
         if needs_human_review:
             HUMAN_REVIEW_COUNT.inc()

@@ -25,6 +25,45 @@ class Settings(BaseSettings):
         "استفسار عام",
         "شكوى",
         "اقتراح",
+        "اشتباه اختراق حساب",
+        "احتيال أو تصيد",
+        "تسريب بيانات",
+    ]
+
+    # High-risk categories: a human always reviews them, whatever the confidence,
+    # and the LLM second opinion can never auto-accept them.
+    SECURITY_CATEGORIES: List[str] = [
+        "اشتباه اختراق حساب",
+        "احتيال أو تصيد",
+        "تسريب بيانات",
+    ]
+
+    # Safety net: these words mark a ticket as a security issue on their own,
+    # even when the model misses it. A false alarm only costs a quick human look.
+    SECURITY_KEYWORDS: List[str] = [
+        "اتسرق",
+        "انسرق",
+        "سرقة",
+        "مسروق",
+        "اختراق",
+        "اخترق",
+        "مخترق",
+        "تهكير",
+        "اتهكر",
+        "جهاز غريب",
+        "جهاز غير معروف",
+        "عمليات ما عملتها",
+        "احتيال",
+        "نصب",
+        "تصيد",
+        "رابط مشبوه",
+        "تطلب رمز",
+        "طلب مني رمز",
+        "تسريب",
+        "تسرب",
+        "hacked",
+        "phishing",
+        "fraud",
     ]
 
     HIGH_PRIORITY_KEYWORDS: List[str] = [
