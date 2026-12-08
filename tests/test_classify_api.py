@@ -1,4 +1,5 @@
 from fastapi.testclient import TestClient
+from app.core.settings import settings
 from app.main import app
 from unittest.mock import patch
 
@@ -39,3 +40,14 @@ def test_classify_endpoint_validation_error_for_short_text():
     )
 
     assert response.status_code == 422
+
+
+def test_classify_rejects_text_longer_than_the_limit():
+    with patch("app.api.routes.classify_ticket") as classify:
+        response = client.post(
+            "/classify",
+            json={"text": "ا" * (settings.MAX_TICKET_CHARS + 1)},
+        )
+
+    assert response.status_code == 422
+    classify.assert_not_called()
