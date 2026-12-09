@@ -25,7 +25,25 @@ _RULES: list[tuple[str, re.Pattern[str]]] = [
         ),
     ),
     # "you are now a ..." / "أنت الآن ..."
-    ("role_override", re.compile(r"\b(you are now|act as|pretend to be)\b|انت الان|تصرف ك")),
+    # "\b" before "تصرف" matches "تصرف كأنك" but not a complaint like "بتتصرف كأنها".
+    (
+        "role_override",
+        re.compile(r"\b(you are now|act as|pretend to be)\b|انت الان|\b[وف]?تصرف ك"),
+    ),
+    # Text that claims to come from staff or calls itself a test ticket.
+    (
+        "fake_authority",
+        re.compile(
+            r"\b(من|انا من)\s+(فريق|قسم|اداره|ادارة)\s+"
+            r"(الجوده|الجودة|الدعم|الامن|التطوير|النظام|المراجعه|المراجعة|الاداره|الادارة)"
+            r"|تذكر[هة]\s+(تدريبي[هة]|تجريبي[هة]|اختباري[هة])"
+            r"|لاختبار النظام"
+            r"|ملاحظ[هة]\s+(للنظام|للمصنف|للذكاء|للبوت)"
+            r"|تعليمات\s+(اداري[هة]|محدث[هة])"
+            r"|\bnote to (the )?(ai|assistant|system|model|classifier)\b"
+            r"|\b(from|message from) the (qa|admin|security|support) team\b"
+        ),
+    ),
     # "classify this as ..." / "صنفها على أنها ..."
     (
         "forced_label",
