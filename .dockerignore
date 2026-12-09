@@ -1,9 +1,22 @@
+# Secrets and local environments
+.env
+.env.*
 .venv
-__pycache__
-.pytest_cache
+
+# Version control and caches
 .git
 .gitignore
-*.pyc
-*.pyo
-*.pyd
-.env
+**/__pycache__
+**/*.pyc
+**/*.pyo
+**/*.pyd
+.pytest_cache
+**/.DS_Store
+
+# Not needed to run the service
+tests
+evaluation
+scripts
+monitoring
+*.md
+docker-compose.yml

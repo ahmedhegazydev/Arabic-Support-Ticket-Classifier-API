@@ -8,6 +8,9 @@ class Settings(BaseSettings):
     MODEL_VERSION: str = "v1.0.0"
 
     MODEL_NAME: str = "MoritzLaurer/multilingual-MiniLMv2-L6-mnli-xnli"
+    # Exact Hugging Face commit of the model. A pinned revision means an upstream
+    # change can never swap the model under us (supply-chain safety).
+    MODEL_REVISION: str = "0a71e92a985b6e1ad1828cf67ce9c459639c1dca"
     CONFIDENCE_THRESHOLD: float = 0.45
     CACHE_SIZE: int = 256
 

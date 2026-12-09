@@ -21,7 +21,8 @@ class ModelLoader:
 
             self.classifier = pipeline(
                 "zero-shot-classification",
-                model=settings.MODEL_NAME
+                model=settings.MODEL_NAME,
+                revision=settings.MODEL_REVISION,
             )
 
             load_time = int((time.time() - start) * 1000)
